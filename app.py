@@ -50,15 +50,28 @@ async def unmute(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text("Этот пользователь не в муте.")
 
+# Обработчик для обычных сообщений (группы)
 async def delete_muted_messages(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.message and update.message.from_user.id in muted_users:
         try:
             await update.message.delete()
         except Exception as e:
-            print(f"Не удалось удалить сообщение: {e}")
+            print(f"Не удалось удалить сообщение в группе: {e}")
+
+# Новый обработчик для бизнес-сообщений (личные чаты)
+async def delete_business_messages(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Проверяем, что это бизнес-сообщение и пользователь в муте
+    if update.business_message and update.business_message.from_user.id in muted_users:
+        try:
+            # Удаляем через специальный метод, передавая business_connection_id
+            await context.bot.delete_business_messages(
+                business_connection_id=update.business_message.business_connection_id,
+                message_ids=[update.business_message.message_id]
+            )
+        except Exception as e:
+            print(f"Не удалось удалить бизнес-сообщение: {e}")
 
 def run_bot():
-    # Создаем цикл событий для фонового потока (ЭТО ГЛАВНАЯ ПРАВКА)
     asyncio.set_event_loop(asyncio.new_event_loop())
     
     application = ApplicationBuilder().token(TOKEN).build()
@@ -66,9 +79,13 @@ def run_bot():
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("mute", mute))
     application.add_handler(CommandHandler("unmute", unmute))
+    
+    # Обработчик для обычных сообщений (группы)
     application.add_handler(MessageHandler(filters.ALL, delete_muted_messages))
+    
+    # Обработчик для бизнес-сообщений (личные чаты)
+    application.add_handler(MessageHandler(filters.UpdateType.BUSINESS_MESSAGE, delete_business_messages))
 
-    # Запускаем бота и отключаем обработку сигналов
     application.run_polling(stop_signals=None)
 
 if __name__ == '__main__':
