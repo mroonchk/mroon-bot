@@ -1,9 +1,10 @@
 import os
 import threading
 from flask import Flask
-from telegram.ext import Updater, CommandHandler, MessageHandler, Filters
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
 
-# Получаем токен из настроек Render
+# Получаем токен
 TOKEN = os.environ.get('TELEGRAM_TOKEN')
 
 # Веб-сервер для Render
@@ -16,67 +17,72 @@ def home():
 # Список замученных пользователей
 muted_users = set()
 
-def start(update, context):
-    update.message.reply_text('Бот-модератор работает! Чтобы замутить, ответьте на сообщение командой /mute')
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text('Бот-модератор работает! Чтобы замутить, ответьте на сообщение командой /mute')
 
-def mute(update, context):
-    # Проверка прав (только админы)
-    if update.effective_chat.get_member(update.effective_user.id).status not in ['administrator', 'creator']:
-        update.message.reply_text("У вас нет прав для этой команды.")
-        return
+async def mute(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Проверка прав (только для групп)
+    if update.effective_chat.type in ['group', 'supergroup']:
+        member = await update.effective_chat.get_member(update.effective_user.id)
+        if member.status not in ['administrator', 'creator']:
+            await update.message.reply_text("У вас нет прав для этой команды.")
+            return
 
     # Проверка, что команда дана ответом на сообщение
     if not update.message.reply_to_message:
-        update.message.reply_text("Чтобы замутить, ответьте этой командой на сообщение пользователя.")
+        await update.message.reply_text("Чтобы замутить, ответьте этой командой на сообщение пользователя.")
         return
 
     user_to_mute = update.message.reply_to_message.from_user.id
     muted_users.add(user_to_mute)
-    update.message.reply_text(f"Пользователь {update.message.reply_to_message.from_user.first_name} замучен. Все его сообщения будут удаляться.")
+    name = update.message.reply_to_message.from_user.first_name
+    await update.message.reply_text(f"Пользователь {name} замучен. Все его сообщения будут удаляться.")
 
-def unmute(update, context):
-    if update.effective_chat.get_member(update.effective_user.id).status not in ['administrator', 'creator']:
-        update.message.reply_text("У вас нет прав для этой команды.")
-        return
+async def unmute(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_chat.type in ['group', 'supergroup']:
+        member = await update.effective_chat.get_member(update.effective_user.id)
+        if member.status not in ['administrator', 'creator']:
+            await update.message.reply_text("У вас нет прав для этой команды.")
+            return
 
     if not update.message.reply_to_message:
-        update.message.reply_text("Чтобы размутить, ответьте этой командой на сообщение пользователя.")
+        await update.message.reply_text("Чтобы размутить, ответьте этой командой на сообщение пользователя.")
         return
 
     user_to_unmute = update.message.reply_to_message.from_user.id
     if user_to_unmute in muted_users:
         muted_users.remove(user_to_unmute)
-        update.message.reply_text("Пользователь размучен.")
+        await update.message.reply_text("Пользователь размучен.")
     else:
-        update.message.reply_text("Этот пользователь не в муте.")
+        await update.message.reply_text("Этот пользователь не в муте.")
 
-def delete_muted_messages(update, context):
+async def delete_muted_messages(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Работает и в группах, и в личных чатах (Business)
     if update.message and update.message.from_user.id in muted_users:
         try:
-            update.message.delete()
+            await update.message.delete()
         except Exception as e:
             print(f"Не удалось удалить сообщение: {e}")
 
 def run_bot():
-    updater = Updater(TOKEN, use_context=True)
-    dp = updater.dispatcher
+    application = ApplicationBuilder().token(TOKEN).build()
 
-    dp.add_handler(CommandHandler("start", start))
-    dp.add_handler(CommandHandler("mute", mute))
-    dp.add_handler(CommandHandler("unmute", unmute))
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("mute", mute))
+    application.add_handler(CommandHandler("unmute", unmute))
     
-    # Ловим все сообщения для проверки на мут
-    dp.add_handler(MessageHandler(Filters.all, delete_muted_messages))
+    # Ловим все сообщения (включая бизнес-сообщения в личке)
+    application.add_handler(MessageHandler(filters.ALL, delete_muted_messages))
 
-    updater.start_polling()
-    updater.idle()
-
-threading.Thread(target=run_bot).start()
+    # Запуск бота
+    application.run_polling()
 
 if __name__ == '__main__':
+    # Запускаем бота в отдельном потоке, чтобы он не мешал веб-серверу
+    threading.Thread(target=run_bot).start()
+    
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port)
-
 
 
 
