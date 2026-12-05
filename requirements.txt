@@ -1,4 +1,4 @@
 Flask
 python-telegram-bot==13.7
 urllib3<2
-setuotools<822
+setuptools==81.0.0
