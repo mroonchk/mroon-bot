@@ -22,7 +22,7 @@ def run_bot():
     dp = updater.dispatcher
     dp.add_handler(CommandHandler("start", start))
     updater.start_polling()
-    updater.idle(signals=())
+    updater.idle()
 
 # Запускаем бота в отдельном потоке, чтобы он не мешал серверу
 threading.Thread(target=run_bot).start()
