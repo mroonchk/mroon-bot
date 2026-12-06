@@ -66,7 +66,8 @@ async def delete_muted_messages(update: Update, context: ContextTypes.DEFAULT_TY
             print(f"Ошибка удаления в группе: {e}")
 
 # Обработчик для бизнес-сообщений (личные чаты)
-async def delete_business_messages(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def
+delete_business_messages(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.business_message and update.business_message.from_user.id in muted_users:
         try:
             await context.bot.delete_business_messages(
