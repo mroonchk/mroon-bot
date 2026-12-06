@@ -83,10 +83,14 @@ def run_bot():
     
     application = ApplicationBuilder().token(TOKEN).build()
 
-    # Команды
-    application.add_handler(CommandHandler("start", start))
-    application.add_handler(CommandHandler("mute", mute))
-    application.add_handler(CommandHandler("unmute", unmute))
+    # Команды для обычных чатов (группы)
+application.add_handler(CommandHandler("start", start))
+application.add_handler(CommandHandler("mute", mute))
+application.add_handler(CommandHandler("unmute", unmute))
+
+# Команды для бизнес-чатов (личных сообщений)
+application.add_handler(CommandHandler("mute", mute, filters=filters.UpdateType.BUSINESS_MESSAGE))
+application.add_handler(CommandHandler("unmute", unmute, filters=filters.UpdateType.BUSINESS_MESSAGE))
     
     # Обработчик для групп
     application.add_handler(MessageHandler(filters.ALL & ~filters.UpdateType.BUSINESS_MESSAGE, delete_muted_messages))
