@@ -17,6 +17,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text('Бот-модератор работает!')
 
 async def mute(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Если это бизнес-сообщение (личка)
     if update.business_message:
         print(f"ПОЛУЧЕНА КОМАНДА /MUTE В ЛИЧКЕ ОТ: {update.business_message.from_user.id}")
         if not update.business_message.reply_to_message:
@@ -28,6 +29,7 @@ async def mute(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await context.bot.send_message(chat_id=update.business_message.chat_id, text=f"Пользователь замучен в бизнес-чате.")
         return
 
+    # Для обычных групп
     if update.effective_chat.type in ['group', 'supergroup']:
         member = await update.effective_chat.get_member(update.effective_user.id)
         if member.status not in ['administrator', 'creator']:
@@ -81,6 +83,9 @@ def run_bot():
     asyncio.set_event_loop(asyncio.new_event_loop())
     application = ApplicationBuilder().token(TOKEN).build()
 
+    # Явно указываем боту, какие типы обновлений мы хотим получать (важная правка)
+    allowed_updates = ["message", "business_message", "business_connection"]
+
     # Команды для групп
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("mute", mute))
@@ -96,7 +101,8 @@ def run_bot():
     # Ловим бизнес-сообщения (лички)
     application.add_handler(MessageHandler(filters.UpdateType.BUSINESS_MESSAGE, delete_business_messages))
 
-    application.run_polling(stop_signals=None)
+    # Запускаем с указанием разрешенных обновлений
+    application.run_polling(stop_signals=None, allowed_updates=allowed_updates)
 
 if __name__ == '__main__':
     threading.Thread(target=run_bot).start()
