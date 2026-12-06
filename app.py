@@ -98,7 +98,6 @@ def run_bot():
     application.run_polling(stop_signals=None)
 
 if __name__ == '__main__':
-threading.Thread(target=run_bot).start()
-    port = int(os.environ.get('PORT',
-5000))
+    threading.Thread(target=run_bot).start()
+    port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port)
