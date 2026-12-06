@@ -84,22 +84,22 @@ def run_bot():
     application = ApplicationBuilder().token(TOKEN).build()
 
     # Команды для обычных чатов (группы)
-application.add_handler(CommandHandler("start", start))
-application.add_handler(CommandHandler("mute", mute))
-application.add_handler(CommandHandler("unmute", unmute))
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("mute", mute))
+    application.add_handler(CommandHandler("unmute", unmute))
 
 # Команды для бизнес-чатов (личных сообщений)
-application.add_handler(CommandHandler("mute", mute, filters=filters.UpdateType.BUSINESS_MESSAGE))
-application.add_handler(CommandHandler("unmute", unmute, filters=filters.UpdateType.BUSINESS_MESSAGE))
+    application.add_handler(CommandHandler("mute", mute, filters=filters.UpdateType.BUSINESS_MESSAGE))
+    application.add_handler(CommandHandler("unmute", unmute, filters=filters.UpdateType.BUSINESS_MESSAGE))
     
     # Обработчик для групп
-application.add_handler(MessageHandler(filters.ALL & ~filters.UpdateType.BUSINESS_MESSAGE, delete_muted_messages))
+    application.add_handler(MessageHandler(filters.ALL & ~filters.UpdateType.BUSINESS_MESSAGE, delete_muted_messages))
     
     # Обработчик для бизнес-сообщений (личных чатов)
-application.add_handler(MessageHandler(filters.UpdateType.BUSINESS_MESSAGE, delete_business_messages))
+    application.add_handler(MessageHandler(filters.UpdateType.BUSINESS_MESSAGE, delete_business_messages))
 
     # Запуск
-application.run_polling(stop_signals=None)
+    application.run_polling(stop_signals=None)
 
 if __name__ == '__main__':
     threading.Thread(target=run_bot).start()
